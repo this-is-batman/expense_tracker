@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Spendwise — Expense tracker</title>
+  <meta name="description" content="A private expense tracker backed by a local SQLite database.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%234f46e5'/%3E%3Cpath d='M28 35h44M28 50h30M28 65h36' stroke='white' stroke-width='8' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3.5 8.5A2.5 2.5 0 0 1 6 6h11a2 2 0 0 1 2 2v1"/>
+          <path d="M3.5 8.5V17A2.5 2.5 0 0 0 6 19.5h13a2 2 0 0 0 2-2v-5a2 2 0 0 0-2-2H6"/>
+          <circle cx="16.8" cy="14" r="1.1" fill="currentColor" stroke="none"/>
+        </svg>
+      </span>
+      <span class="brand-text">
+        <strong>Spendwise</strong>
+        <small>Know where it goes.</small>
+      </span>
+    </a>
+
+    <div class="topbar-controls">
+      <input type="month" id="monthFilter" class="control-input" aria-label="Select month">
+      <select id="currencySelect" class="control-input" aria-label="Currency"></select>
+      <button id="themeToggle" class="icon-btn" type="button" aria-label="Switch to dark theme" title="Toggle theme"></button>
+    </div>
+  </header>
+
+  <main class="page">
+    <section class="stats" aria-label="Monthly overview">
+      <article class="stat">
+        <span class="stat-label">Spent</span>
+        <strong class="stat-value" id="statSpent">$0.00</strong>
+        <span class="stat-sub" id="statSpentSub">No expenses yet</span>
+      </article>
+
+      <article class="stat" id="statBudgetCard">
+        <div class="stat-head">
+          <span class="stat-label">Budget left</span>
+          <button class="link-btn" type="button" id="editBudgetBtn">Edit</button>
+        </div>
+        <strong class="stat-value" id="statBudgetLeft">$0.00</strong>
+        <div class="progress" id="budgetProgress" role="progressbar" aria-label="Budget used" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <span id="budgetBar"></span>
+        </div>
+        <span class="stat-sub" id="statBudgetSub">Set a monthly budget</span>
+      </article>
+
+      <article class="stat">
+        <span class="stat-label">Daily average</span>
+        <strong class="stat-value" id="statAvg">$0.00</strong>
+        <span class="stat-sub" id="statAvgSub">per day</span>
+      </article>
+
+      <article class="stat">
+        <span class="stat-label">Top category</span>
+        <strong class="stat-value stat-value-sm" id="statTop">—</strong>
+        <span class="stat-sub" id="statTopSub">No spending yet</span>
+      </article>
+    </section>
+
+    <div class="workspace">
+      <div class="column-main">
+        <section class="card" id="formCard" aria-labelledby="formTitle">
+          <div class="card-head">
+            <div>
+              <h2 id="formTitle">Add an expense</h2>
+              <p class="muted">Small entries add up to a clear picture.</p>
+            </div>
+            <span class="chip" id="editChip" hidden>Editing</span>
+          </div>
+
+          <form id="expenseForm" novalidate>
+            <div class="form-grid">
+              <label class="field">
+                <span class="field-label">Amount</span>
+                <span class="money-input">
+                  <span class="money-symbol" data-currency-symbol>$</span>
+                  <input id="amountInput" name="amount" type="number" inputmode="decimal" step="0.01" min="0.01" placeholder="0.00" required autocomplete="off">
+                </span>
+              </label>
+
+              <label class="field">
+                <span class="field-label">Date</span>
+                <input id="dateInput" name="date" type="date" required>
+              </label>
+
+              <label class="field">
+                <span class="field-label">Category</span>
+                <select id="categoryInput" name="category"></select>
+              </label>
+
+              <label class="field">
+                <span class="field-label">Note <span class="field-hint">optional</span></span>
+                <input id="noteInput" name="note" type="text" maxlength="80" placeholder="e.g. Weekly groceries" autocomplete="off">
+              </label>
+            </div>
+
+            <p class="form-error" id="formError" role="alert" hidden></p>
+
+            <div class="form-actions">
+              <button class="btn btn-primary" type="submit" id="submitBtn">Add expense</button>
+              <button class="btn btn-ghost" type="button" id="cancelEditBtn" hidden>Cancel</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="card" aria-labelledby="txnTitle">
+          <div class="card-head">
+            <div>
+              <h2 id="txnTitle">Transactions <span class="count-pill" id="txnCount">0</span></h2>
+              <p class="muted" id="txnMeta">Nothing logged yet</p>
+            </div>
+            <div class="tool-row">
+              <button class="btn btn-ghost btn-sm" type="button" id="exportBtn">Export CSV</button>
+              <button class="btn btn-ghost btn-sm" type="button" id="importBtn">Import</button>
+              <input id="importFile" type="file" accept=".csv,text/csv" hidden>
+            </div>
+          </div>
+
+          <div class="filters">
+            <label class="search">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/>
+              </svg>
+              <input id="searchInput" type="search" placeholder="Search notes or categories" aria-label="Search expenses">
+            </label>
+            <select id="categoryFilter" class="filter-select" aria-label="Filter by category">
+              <option value="all">All categories</option>
+            </select>
+          </div>
+
+          <ul class="txn-list" id="txnList"></ul>
+        </section>
+      </div>
+
+      <aside class="column-side">
+        <section class="card" aria-labelledby="catTitle">
+          <div class="card-head">
+            <div>
+              <h2 id="catTitle">By category</h2>
+              <p class="muted" id="donutMeta">—</p>
+            </div>
+          </div>
+          <div class="donut-wrap">
+            <div class="donut" id="donut" role="img" aria-label="Spending by category">
+              <div class="donut-hole">
+                <strong id="donutTotal">$0</strong>
+                <span>total</span>
+              </div>
+            </div>
+            <ul class="legend" id="legend"></ul>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="trendTitle">
+          <div class="card-head">
+            <div>
+              <h2 id="trendTitle">6-month trend</h2>
+              <p class="muted" id="trendRange">—</p>
+            </div>
+            <span class="trend-total" id="trendTotal">$0</span>
+          </div>
+          <div class="bars" id="bars"></div>
+        </section>
+      </aside>
+    </div>
+
+    <footer class="footer">
+      <p class="footer-note">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/>
+          <path d="M4.5 5.5v6c0 1.55 3.36 2.8 7.5 2.8s7.5-1.25 7.5-2.8v-6"/>
+          <path d="M4.5 11.5v6c0 1.55 3.36 2.8 7.5 2.8s7.5-1.25 7.5-2.8v-6"/>
+        </svg>
+        <span class="status-dot" id="storageDot" aria-hidden="true"></span>
+        <span id="storageStatus">Connecting to local database…</span>
+      </p>
+      <button class="link-btn danger" type="button" id="clearBtn">Clear all data</button>
+    </footer>
+  </main>
+
+  <dialog id="budgetDialog" class="dialog" aria-labelledby="budgetTitle">
+    <div class="dialog-head">
+      <div>
+        <h2 id="budgetTitle">Monthly budget</h2>
+        <p class="muted">Set a comfortable cap. You can change it any time.</p>
+      </div>
+      <button class="icon-btn" type="button" id="budgetCloseBtn" aria-label="Close budget dialog">✕</button>
+    </div>
+    <form id="budgetForm" novalidate>
+      <label class="field">
+        <span class="field-label">Budget amount</span>
+        <span class="money-input">
+          <span class="money-symbol" data-currency-symbol>$</span>
+          <input id="budgetInput" type="number" min="0" step="10" inputmode="decimal" required autocomplete="off">
+        </span>
+      </label>
+      <p class="form-error" id="budgetError" role="alert" hidden></p>
+      <div class="form-actions">
+        <button class="btn btn-ghost" type="button" id="budgetCancelBtn">Cancel</button>
+        <button class="btn btn-primary" type="submit">Save budget</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden>
+    <span id="toastMsg"></span>
+    <button class="toast-action" id="toastAction" type="button" hidden>Undo</button>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
