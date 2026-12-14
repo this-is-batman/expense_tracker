@@ -101,6 +101,15 @@
               </label>
             </div>
 
+            <div class="scan-row">
+              <button class="btn btn-ghost btn-sm" type="button" id="scanBtn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3"/><path d="M16 4h3a1 1 0 0 1 1 1v3"/><path d="M20 16v3a1 1 0 0 1-1 1h-3"/><path d="M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M7 12h10"/></svg>
+                Scan a bill
+              </button>
+              <span class="scan-hint" id="scanStatus" role="status" aria-live="polite">Photo or PDF · English or German — auto-fills amount and date</span>
+              <input id="scanFile" type="file" accept="image/*,application/pdf" hidden>
+            </div>
+
             <p class="form-error" id="formError" role="alert" hidden></p>
 
             <div class="form-actions">

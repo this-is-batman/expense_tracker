@@ -527,6 +527,33 @@ button {
   gap: 13px;
 }
 
+.scan-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 13px;
+}
+
+.scan-row .btn svg {
+  width: 15px;
+  height: 15px;
+}
+
+.scan-hint {
+  min-width: 0;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.scan-hint.is-busy {
+  color: var(--accent);
+}
+
+.scan-hint.is-error {
+  color: var(--danger);
+}
+
 .field {
   display: flex;
   flex-direction: column;
@@ -1282,6 +1309,14 @@ button {
 
   .form-grid {
     grid-template-columns: 1fr;
+  }
+
+  .scan-row {
+    flex-wrap: wrap;
+  }
+
+  .scan-hint {
+    flex-basis: 100%;
   }
 
   .card-head {

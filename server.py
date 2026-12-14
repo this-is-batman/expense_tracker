@@ -25,6 +25,8 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
+import bill_scanner
+
 BASE_DIR = Path(__file__).resolve().parent
 DEFAULT_DB_PATH = BASE_DIR / "data" / "spendwise.db"
 
@@ -34,7 +36,9 @@ THEMES = {"auto", "light", "dark"}
 DEFAULT_SETTINGS = {"budget": 1000.0, "currency": "EUR", "theme": "auto"}
 DATE_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 MAX_BODY_BYTES = 2 * 1024 * 1024
+MAX_UPLOAD_BYTES = 12 * 1024 * 1024
 MAX_BULK_EXPENSES = 5000
+SCAN_CONTENT_TYPES = ("image/", "application/pdf")
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS expenses (
@@ -364,26 +368,32 @@ class SpendwiseHandler(SimpleHTTPRequestHandler):
         return (
             path == "/server.py"
             or path.startswith("/server.py/")
+            or path.endswith(".py")
             or path == "/data"
             or path.startswith("/data/")
             or path == "/__pycache__"
             or path.startswith("/__pycache__/")
         )
 
-    def is_trusted_write(self) -> bool:
-        """Reject cross-site writes; require JSON for requests that carry a body."""
+    def write_check(self) -> str | None:
+        """Return an error message when a write is cross-site or has the wrong body type."""
         origin = self.headers.get("Origin")
         if origin:
             parsed = urlparse(origin)
             if parsed.scheme not in ("http", "https") or parsed.netloc != self.headers.get("Host"):
-                return False
+                return "Cross-origin requests are not allowed."
 
         if self.command in ("POST", "PUT"):
             content_type = self.headers.get("Content-Type", "")
-            if content_type.split(";")[0].strip().lower() != "application/json":
-                return False
+            mime = content_type.split(";")[0].strip().lower()
+            path = urlparse(self.path).path.rstrip("/") or "/"
+            if path == "/api/scan":
+                if not mime.startswith(SCAN_CONTENT_TYPES):
+                    return "Upload a bill as an image or PDF."
+            elif mime != "application/json":
+                return "Content-Type must be application/json."
 
-        return True
+        return None
 
     # -- API -----------------------------------------------------------
 
@@ -391,8 +401,10 @@ class SpendwiseHandler(SimpleHTTPRequestHandler):
         path = urlparse(self.path).path.rstrip("/") or "/"
 
         try:
-            if method != "GET" and not self.is_trusted_write():
-                raise ApiError(403, "Cross-origin requests are not allowed.")
+            if method != "GET":
+                blocked = self.write_check()
+                if blocked:
+                    raise ApiError(403, blocked)
 
             if path == "/api/health" and method == "GET":
                 self.send_json(200, {"ok": True})
@@ -400,6 +412,16 @@ class SpendwiseHandler(SimpleHTTPRequestHandler):
 
             if path == "/api/state" and method == "GET":
                 self.send_json(200, self.database.state())
+                return
+
+            if path == "/api/scan" and method == "POST":
+                content_type = self.headers.get("Content-Type", "").split(";")[0].strip().lower()
+                data = self.read_body(MAX_UPLOAD_BYTES)
+                try:
+                    result = bill_scanner.scan_bill(data, content_type)
+                except bill_scanner.BillScanError as error:
+                    raise ApiError(422, str(error)) from error
+                self.send_json(200, result)
                 return
 
             if path == "/api/expenses" and method == "POST":
@@ -457,6 +479,24 @@ class SpendwiseHandler(SimpleHTTPRequestHandler):
             self.send_json(500, {"error": "Internal server error."})
 
     # -- helpers -------------------------------------------------------
+
+    def read_body(self, max_bytes: int) -> bytes:
+        length_header = self.headers.get("Content-Length")
+        if length_header is None:
+            raise ApiError(411, "Content-Length required.")
+
+        try:
+            length = int(length_header)
+        except ValueError as error:
+            raise ApiError(400, "Invalid Content-Length.") from error
+
+        if length <= 0:
+            raise ApiError(400, "The uploaded file is empty.")
+        if length > max_bytes:
+            limit = max_bytes // (1024 * 1024)
+            raise ApiError(413, f"The uploaded file must be smaller than {limit} MB.")
+
+        return self.rfile.read(length)
 
     def read_json(self) -> object:
         length_header = self.headers.get("Content-Length")

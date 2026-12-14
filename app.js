@@ -64,6 +64,9 @@
     submitBtn: $('#submitBtn'),
     cancelEditBtn: $('#cancelEditBtn'),
     editChip: $('#editChip'),
+    scanBtn: $('#scanBtn'),
+    scanFile: $('#scanFile'),
+    scanStatus: $('#scanStatus'),
     txnCount: $('#txnCount'),
     txnMeta: $('#txnMeta'),
     txnList: $('#txnList'),
@@ -851,6 +854,126 @@
     );
   }
 
+  /* ---------- Bill scanning ---------- */
+
+  const SCAN_MAX_BYTES = 12 * 1024 * 1024;
+
+  function setScanStatus(message, tone = '') {
+    els.scanStatus.textContent = message;
+    els.scanStatus.classList.toggle('is-busy', tone === 'busy');
+    els.scanStatus.classList.toggle('is-error', tone === 'error');
+  }
+
+  function applyScanResult(result) {
+    const filled = [];
+    const missing = [];
+
+    if (Number.isFinite(result.amount) && result.amount > 0) {
+      els.amountInput.value = Number(result.amount).toFixed(2);
+      els.amountInput.classList.remove('is-invalid');
+      filled.push('amount');
+    } else {
+      missing.push('total');
+    }
+
+    if (typeof result.date === 'string' && isISODate(result.date)) {
+      els.dateInput.value = result.date;
+      filled.push('date');
+    } else {
+      missing.push('date');
+    }
+
+    if (typeof result.category === 'string' && CATEGORY_IDS.has(result.category)) {
+      els.categoryInput.value = result.category;
+    }
+
+    if (typeof result.vendor === 'string' && result.vendor.trim() && !els.noteInput.value.trim()) {
+      els.noteInput.value = result.vendor.trim().slice(0, 80);
+    }
+
+    setFormError('');
+
+    if (filled.length === 0) {
+      setScanStatus(
+        'Could not find the total or date. Enter them manually or try a clearer photo.',
+        'error'
+      );
+      return;
+    }
+
+    let message =
+      result.language === 'de'
+        ? `German bill · filled ${filled.join(' and ')} — please review before saving.`
+        : `Filled ${filled.join(' and ')} — please review before saving.`;
+    if (missing.length) message += ` ${missing.join(' and ')} not found.`;
+    if (result.currency && result.currency !== state.currency) {
+      message += ` Bill appears to be in ${result.currency}.`;
+    }
+    setScanStatus(message);
+
+    if (filled.includes('amount')) {
+      els.amountInput.focus();
+      els.amountInput.select();
+    } else {
+      els.dateInput.focus();
+    }
+  }
+
+  async function scanBill(file) {
+    if (!file) return;
+
+    if (file.size > SCAN_MAX_BYTES) {
+      setScanStatus('That file is larger than 12 MB. Try a smaller photo or PDF.', 'error');
+      return;
+    }
+
+    const mime =
+      file.type ||
+      (file.name.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'image/jpeg');
+    if (!mime.startsWith('image/') && mime !== 'application/pdf') {
+      setScanStatus('Choose an image or a PDF bill.', 'error');
+      return;
+    }
+
+    els.scanBtn.disabled = true;
+    setScanStatus('Reading bill…', 'busy');
+
+    const controller = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), 90000) : null;
+
+    try {
+      const response = await fetch(`${API_BASE}/scan`, {
+        method: 'POST',
+        headers: { 'Content-Type': mime, Accept: 'application/json' },
+        body: file,
+        signal: controller ? controller.signal : undefined
+      });
+
+      if (!response.ok) {
+        let message = `Could not read that bill (${response.status}).`;
+        try {
+          const data = await response.json();
+          if (data && data.error) message = data.error;
+        } catch {
+          // Keep the generic message.
+        }
+        throw new Error(message);
+      }
+
+      const result = await response.json();
+      applyScanResult(result);
+    } catch (error) {
+      if (error.name === 'AbortError') {
+        setScanStatus('Reading the bill timed out. Try a clearer photo or a smaller PDF.', 'error');
+      } else {
+        setScanStatus(error.message || 'Could not read that bill.', 'error');
+      }
+    } finally {
+      if (timer) clearTimeout(timer);
+      els.scanBtn.disabled = false;
+    }
+  }
+
   /* ---------- Form ---------- */
 
   function setFormError(message) {
@@ -872,6 +995,7 @@
     if (full) {
       els.dateInput.value = todayISO();
       els.categoryInput.value = 'food';
+      setScanStatus('Photo or PDF · English or German — auto-fills amount and date');
     }
 
     setFormError('');
@@ -1401,6 +1525,14 @@
 
     els.exportBtn.addEventListener('click', exportCSV);
     els.importBtn.addEventListener('click', () => els.importFile.click());
+
+    els.scanBtn.addEventListener('click', () => els.scanFile.click());
+
+    els.scanFile.addEventListener('change', async () => {
+      const file = els.scanFile.files && els.scanFile.files[0];
+      els.scanFile.value = '';
+      if (file) await scanBill(file);
+    });
 
     els.importFile.addEventListener('change', async () => {
       const file = els.importFile.files && els.importFile.files[0];
