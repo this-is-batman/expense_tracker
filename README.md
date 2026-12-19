@@ -19,7 +19,6 @@ step — a single Python file serves the app and stores everything on your machi
 - **Multiple currencies** — USD, EUR, GBP, INR, JPY, CAD, AUD, SGD.
 - **Light and dark themes** — follows your system preference, with a manual toggle.
 - **Responsive** — works from small phones to wide desktops.
-- **Sample data** — load a demo ledger from the empty state to explore.
 - **Offline-tolerant** — if the local server is unavailable, the app keeps working from a browser
   cache and syncs back when the database returns.
 

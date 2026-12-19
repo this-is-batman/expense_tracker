@@ -30,7 +30,7 @@ import bill_scanner
 BASE_DIR = Path(__file__).resolve().parent
 DEFAULT_DB_PATH = BASE_DIR / "data" / "spendwise.db"
 
-CATEGORIES = {"food", "transport", "housing", "shopping", "health", "fun", "bills", "other"}
+CATEGORIES = {"food", "groceries", "transport", "housing", "shopping", "health", "fun", "bills", "other"}
 CURRENCIES = {"USD", "EUR", "GBP", "INR", "JPY", "CAD", "AUD", "SGD"}
 THEMES = {"auto", "light", "dark"}
 DEFAULT_SETTINGS = {"budget": 1000.0, "currency": "EUR", "theme": "auto"}

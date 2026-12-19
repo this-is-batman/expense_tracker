@@ -12,6 +12,7 @@
 
   const CATEGORIES = [
     { id: 'food', name: 'Food & drink', emoji: '🍜', color: '#f97316' },
+    { id: 'groceries', name: 'Groceries', emoji: '🛒', color: '#22c55e' },
     { id: 'transport', name: 'Transport', emoji: '🚕', color: '#3b82f6' },
     { id: 'housing', name: 'Housing', emoji: '🏠', color: '#8b5cf6' },
     { id: 'shopping', name: 'Shopping', emoji: '🛍️', color: '#ec4899' },
@@ -685,14 +686,13 @@
           <h3>${noData ? 'Start your ledger' : 'No matching expenses'}</h3>
           <p>${
             noData
-              ? 'Add your first expense above, or load a small sample set to explore the app.'
+              ? 'Add your first expense above to start tracking.'
               : 'Try a different month, category, or search term.'
           }</p>
           <div class="empty-actions">
             ${
               noData
-                ? '<button class="btn btn-primary btn-sm" type="button" data-empty="focus">Add an expense</button>' +
-                  '<button class="btn btn-ghost btn-sm" type="button" data-empty="sample">Load sample data</button>'
+                ? '<button class="btn btn-primary btn-sm" type="button" data-empty="focus">Add an expense</button>'
                 : '<button class="btn btn-ghost btn-sm" type="button" data-empty="clear">Clear filters</button>'
             }
           </div>
@@ -1123,91 +1123,7 @@
     });
   }
 
-  /* ---------- Sample data ---------- */
 
-  function loadSampleData() {
-    const now = new Date();
-    const samples = [
-      // current month
-      { offset: 0, day: 1, category: 'housing', amount: 1200, note: 'Rent' },
-      { offset: 0, day: 2, category: 'food', amount: 63.4, note: 'Weekly groceries' },
-      { offset: 0, day: 3, category: 'transport', amount: 18.4, note: 'Train top-up' },
-      { offset: 0, day: 4, category: 'food', amount: 4.75, note: 'Flat white' },
-      { offset: 0, day: 5, category: 'fun', amount: 15, note: 'Movie night' },
-      { offset: 0, day: 6, category: 'bills', amount: 67.2, note: 'Electricity bill' },
-      { offset: 0, day: 8, category: 'health', amount: 23.5, note: 'Pharmacy' },
-      { offset: 0, day: 10, category: 'shopping', amount: 79.99, note: 'Running shoes' },
-      { offset: 0, day: 12, category: 'food', amount: 42.1, note: 'Dinner with friends' },
-      { offset: 0, day: 15, category: 'food', amount: 12.25, note: 'Lunch' },
-      { offset: 0, day: 18, category: 'bills', amount: 55, note: 'Internet' },
-      { offset: 0, day: 21, category: 'food', amount: 58.3, note: 'Groceries' },
-      { offset: 0, day: 24, category: 'transport', amount: 22, note: 'Ride home' },
-      // previous month
-      { offset: -1, day: 1, category: 'housing', amount: 1200, note: 'Rent' },
-      { offset: -1, day: 3, category: 'food', amount: 74.2, note: 'Groceries' },
-      { offset: -1, day: 6, category: 'bills', amount: 61.4, note: 'Utilities' },
-      { offset: -1, day: 9, category: 'fun', amount: 15.99, note: 'Streaming subscription' },
-      { offset: -1, day: 12, category: 'food', amount: 38, note: 'Dinner out' },
-      { offset: -1, day: 16, category: 'transport', amount: 45, note: 'Fuel' },
-      { offset: -1, day: 20, category: 'shopping', amount: 64.99, note: 'Shoes' },
-      { offset: -1, day: 23, category: 'food', amount: 4.5, note: 'Coffee' },
-      { offset: -1, day: 26, category: 'health', amount: 18.2, note: 'Vitamins' },
-      // two months back
-      { offset: -2, day: 1, category: 'housing', amount: 1200, note: 'Rent' },
-      { offset: -2, day: 4, category: 'food', amount: 68.15, note: 'Groceries' },
-      { offset: -2, day: 7, category: 'bills', amount: 59.8, note: 'Electricity' },
-      { offset: -2, day: 11, category: 'transport', amount: 22, note: 'Train card' },
-      { offset: -2, day: 14, category: 'fun', amount: 12.5, note: 'Cinema' },
-      { offset: -2, day: 19, category: 'food', amount: 16.75, note: 'Lunch' },
-      { offset: -2, day: 22, category: 'shopping', amount: 24.99, note: 'Books' },
-      // three months back
-      { offset: -3, day: 1, category: 'housing', amount: 1200, note: 'Rent' },
-      { offset: -3, day: 5, category: 'food', amount: 71.3, note: 'Groceries' },
-      { offset: -3, day: 13, category: 'bills', amount: 58.6, note: 'Utilities' },
-      { offset: -3, day: 17, category: 'transport', amount: 19.5, note: 'Train card' },
-      { offset: -3, day: 25, category: 'fun', amount: 32, note: 'Concert tickets' },
-      // four months back
-      { offset: -4, day: 1, category: 'housing', amount: 1200, note: 'Rent' },
-      { offset: -4, day: 4, category: 'food', amount: 66.4, note: 'Groceries' },
-      { offset: -4, day: 10, category: 'shopping', amount: 118.5, note: 'Winter jacket' },
-      { offset: -4, day: 18, category: 'bills', amount: 62.75, note: 'Electricity' },
-      { offset: -4, day: 27, category: 'food', amount: 21.4, note: 'Brunch' },
-      // five months back
-      { offset: -5, day: 1, category: 'housing', amount: 1200, note: 'Rent' },
-      { offset: -5, day: 6, category: 'transport', amount: 48, note: 'Fuel' },
-      { offset: -5, day: 12, category: 'food', amount: 59.85, note: 'Groceries' },
-      { offset: -5, day: 19, category: 'health', amount: 40, note: 'Dentist co-pay' },
-      { offset: -5, day: 24, category: 'fun', amount: 15.99, note: 'Streaming subscription' }
-    ];
-
-    const generated = [];
-    for (const sample of samples) {
-      const base = new Date(now.getFullYear(), now.getMonth() + sample.offset, 1);
-      const daysInMonth = new Date(base.getFullYear(), base.getMonth() + 1, 0).getDate();
-      if (sample.offset === 0 && sample.day > now.getDate()) continue;
-      const day = Math.min(sample.day, daysInMonth);
-      generated.push({
-        id: uid(),
-        date: toISODate(new Date(base.getFullYear(), base.getMonth(), day)),
-        category: sample.category,
-        amount: sample.amount,
-        note: sample.note,
-        createdAt: Date.now() + generated.length
-      });
-    }
-
-    state.expenses = generated.slice().reverse();
-    filters.month = currentMonthKey();
-    filters.search = '';
-    filters.category = 'all';
-    els.searchInput.value = '';
-    els.categoryFilter.value = 'all';
-    cacheState();
-    persistBulk(state.expenses, true);
-    resetForm({ full: true });
-    renderAll();
-    showToast('Sample data loaded — explore away.');
-  }
 
   /* ---------- Budget ---------- */
 
@@ -1489,8 +1405,6 @@
         if (action === 'focus') {
           els.formCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
           els.amountInput.focus({ preventScroll: true });
-        } else if (action === 'sample') {
-          loadSampleData();
         } else if (action === 'clear') {
           filters.search = '';
           filters.category = 'all';
