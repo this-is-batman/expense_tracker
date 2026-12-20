@@ -25,9 +25,7 @@ step — a single Python file serves the app and stores everything on your machi
 ## Run it
 
 ```bash
-PY=/Users/abhirupgupta/miniconda/envs/deep_learning/bin/python
-cd expense_tracker
-$PY server.py
+python server.py
 ```
 
 Then visit <http://127.0.0.1:8000>. The database is created automatically at
@@ -36,9 +34,9 @@ Then visit <http://127.0.0.1:8000>. The database is created automatically at
 Options:
 
 ```bash
-$PY server.py --port 4173            # different port
-$PY server.py --host 0.0.0.0         # expose on your network (only if you trust it)
-$PY server.py --db /path/to/file.db  # store the database elsewhere
+python server.py --port 4173            # different port
+python server.py --host 0.0.0.0         # expose on your network (only if you trust it)
+ python server.py --db /path/to/file.db  # store the database elsewhere
 ```
 
 The core app uses only the Python standard library. Bill scanning additionally needs the Tesseract
@@ -47,12 +45,8 @@ binary and two Python packages:
 ```bash
 brew install tesseract
 brew install tesseract-lang   # German and other language data
-/Users/abhirupgupta/miniconda/envs/deep_learning/bin/python -m pip install pytesseract pymupdf
+python -m pip install pytesseract pymupdf
 ```
-
-If you only need German, you can instead download `deu.traineddata` from
-[tessdata_fast](https://github.com/tesseract-ocr/tessdata_fast) into Tesseract's `tessdata` folder.
-Check what is installed with `tesseract --list-langs`; scanning uses `eng+deu` when both are present.
 
 OCR runs entirely on this machine — bill images are sent only to the local server and are not stored.
 Supported uploads are PNG, JPEG, WebP, and PDF. An iPhone HEIC photo may need converting to JPEG first.
